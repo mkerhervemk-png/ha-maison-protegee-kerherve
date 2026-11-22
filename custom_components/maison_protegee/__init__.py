@@ -4,7 +4,8 @@ import logging
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME, Platform
-from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.core import Event, HomeAssistant
+from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 
 from .api import MaisonProtegeeAPI
 from .const import CONF_ENABLE_EQUIPMENT, DOMAIN, entry_conf
@@ -30,7 +31,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     if f"{DOMAIN}_shutdown_listener" not in hass.data:
 
-        @callback
         async def async_shutdown_listener(_event: Event) -> None:
             for entry_data in list(hass.data.get(DOMAIN, {}).values()):
                 if isinstance(entry_data, dict) and "api" in entry_data:
@@ -43,7 +43,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     api = MaisonProtegeeAPI(conf[CONF_USERNAME], conf[CONF_PASSWORD])
     if not await api.async_authenticate():
         await api.async_logout(force=True)
-        return False
+        if api.last_auth_rejected:
+            # Starts Home Assistant's re-authentication flow.
+            raise ConfigEntryAuthFailed("Identifiants Maison Protégée refusés")
+        # Network or API error: Home Assistant retries the setup later.
+        raise ConfigEntryNotReady("Connexion à Maison Protégée impossible")
 
     gateway_coordinator = GatewayCoordinator(hass, api, entry)
     equipment_coordinator = EquipmentCoordinator(hass, api, entry)

@@ -12,6 +12,13 @@
           "enable_events": "Latest event sensor + bus events",
           "enable_diagnostics": "Contract and gateway diagnostic sensors"
         }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate Maison Protégée",
+        "description": "Orange refused the password of account {username}. Enter the new password.",
+        "data": {
+          "password": "Password"
+        }
       }
     },
     "error": {
@@ -22,7 +29,8 @@
       "unknown": "Unexpected error."
     },
     "abort": {
-      "already_configured": "Already configured."
+      "already_configured": "Already configured.",
+      "reauth_successful": "Re-authentication successful."
     }
   },
   "options": {

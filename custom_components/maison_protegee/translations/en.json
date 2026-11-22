@@ -1,0 +1,92 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Orange Maison Protégée",
+        "description": "Connect using the same credentials as the mobile app (gRPC API).",
+        "data": {
+          "username": "Customer ID or email",
+          "password": "Password",
+          "enable_alarm_panel": "Alarm control panel (requires gateway)",
+          "enable_equipment": "Per-device battery, signal, temperature, connection, and status",
+          "enable_events": "Latest event sensor + bus events",
+          "enable_diagnostics": "Contract and gateway diagnostic sensors"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate Maison Protégée",
+        "description": "Orange refused the password of account {username}. Enter the new password.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Unable to connect. Check your network.",
+      "invalid_auth": "Invalid credentials.",
+      "password_required": "Password is required.",
+      "no_contract": "Login succeeded but no contract was found.",
+      "unknown": "Unexpected error."
+    },
+    "abort": {
+      "already_configured": "Already configured.",
+      "reauth_successful": "Re-authentication successful."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Orange Maison Protégée options",
+        "data": {
+          "username": "Customer ID or email",
+          "password": "Password (leave empty to keep current)",
+          "enable_alarm_panel": "Alarm control panel",
+          "enable_equipment": "Equipment sensors (battery, signal, temperature, status)",
+          "enable_events": "Event sensor + bus events",
+          "enable_diagnostics": "Diagnostic sensors",
+          "scan_interval_alarm": "Alarm state polling (seconds, 15-600)",
+          "scan_interval_events": "Event log polling (seconds, 20-900)",
+          "scan_interval_temperatures": "Equipment polling (seconds, 60-3600)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "alarm_control_panel": {
+      "alarm_panel": {
+        "name": "Alarm"
+      }
+    },
+    "binary_sensor": {
+      "connection": {
+        "name": "Connection"
+      },
+      "status": {
+        "name": "Status"
+      },
+      "status_mode": {
+        "name": "Home mode"
+      }
+    },
+    "sensor": {
+      "contract_id": {
+        "name": "Contract ID"
+      },
+      "gateway_id": {
+        "name": "Gateway ID"
+      },
+      "latest_event": {
+        "name": "Latest event"
+      },
+      "battery": {
+        "name": "Battery"
+      },
+      "signal_wifi": {
+        "name": "Wi-Fi signal"
+      },
+      "device_temperature": {
+        "name": "Temperature"
+      }
+    }
+  }
+}

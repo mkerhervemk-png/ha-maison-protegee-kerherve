@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 import logging
 from typing import Any
 
@@ -93,9 +94,50 @@ class MaisonProtegeeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_reauth(
+        self, entry_data: Mapping[str, Any]
+    ) -> ConfigFlowResult:
+        """Credentials refused by Orange: ask for the new password."""
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        return await self.async_step_user(user_input)
+        errors: dict[str, str] = {}
+        entry = self._get_reauth_entry()
+        username = entry_conf(entry)[CONF_USERNAME]
+
+        if user_input is not None:
+            api = MaisonProtegeeAPI(username, user_input[CONF_PASSWORD])
+            try:
+                if await api.async_authenticate():
+                    # Credentials saved in the options override entry.data
+                    # (see entry_conf): drop the stale password from there.
+                    options = {
+                        k: v for k, v in entry.options.items() if k != CONF_PASSWORD
+                    }
+                    return self.async_update_reload_and_abort(
+                        entry,
+                        data_updates={
+                            CONF_USERNAME: username,
+                            CONF_PASSWORD: user_input[CONF_PASSWORD],
+                        },
+                        options=options,
+                    )
+                errors["base"] = (
+                    "invalid_auth" if api.last_auth_rejected else "cannot_connect"
+                )
+            except Exception:
+                _LOGGER.exception("Unexpected exception during re-authentication")
+                errors["base"] = "unknown"
+            finally:
+                await api.async_logout(force=True)
+
+        return self.async_show_form(
+            step_id="reauth_confirm",
+            data_schema=vol.Schema({vol.Required(CONF_PASSWORD): str}),
+            description_placeholders={"username": username},
+            errors=errors,
+        )
 
 
 class MaisonProtegeeOptionsFlowHandler(config_entries.OptionsFlow):

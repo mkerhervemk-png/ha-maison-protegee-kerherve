@@ -43,6 +43,7 @@ class GatewayCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             hass,
             _LOGGER,
             name=f"{DOMAIN}_gateway_{entry.entry_id}",
+            config_entry=entry,
             update_interval=_interval(
                 entry, CONF_SCAN_INTERVAL_ALARM, DEFAULT_SCAN_INTERVAL_ALARM
             ),
@@ -76,6 +77,7 @@ class EquipmentCoordinator(DataUpdateCoordinator[EquipmentSnapshot]):
             hass,
             _LOGGER,
             name=f"{DOMAIN}_equipment_{entry.entry_id}",
+            config_entry=entry,
             update_interval=_interval(
                 entry,
                 CONF_SCAN_INTERVAL_TEMPERATURES,
@@ -105,6 +107,7 @@ class EventsCoordinator(DataUpdateCoordinator[list[EventRecord]]):
             hass,
             _LOGGER,
             name=f"{DOMAIN}_events_{entry.entry_id}",
+            config_entry=entry,
             update_interval=_interval(
                 entry, CONF_SCAN_INTERVAL_EVENTS, DEFAULT_SCAN_INTERVAL_EVENTS
             ),

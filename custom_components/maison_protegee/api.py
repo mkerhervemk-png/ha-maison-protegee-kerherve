@@ -75,6 +75,9 @@ class MaisonProtegeeAPI:
         self._last_successful_auth_time: datetime | None = None
         self._lock = asyncio.Lock()
         self._session: SessionInfo | None = None
+        # True when the last login failed because the credentials were refused
+        # (as opposed to a network/API error): lets setup start a reauth flow.
+        self.last_auth_rejected = False
 
     @property
     def session(self) -> SessionInfo | None:
@@ -111,6 +114,7 @@ class MaisonProtegeeAPI:
         try:
             self._session = await self._run(self._client.login)
             self._authenticated = True
+            self.last_auth_rejected = False
             self._last_successful_auth_time = datetime.now()
             _LOGGER.info(
                 "Authenticated as %s (contract=%s, gateway=%s)",
@@ -121,10 +125,13 @@ class MaisonProtegeeAPI:
             return True
         except AuthenticationError as err:
             _LOGGER.error("Authentication failed: %s", err)
+            self.last_auth_rejected = True
         except ApiError as err:
             _LOGGER.error("API error during login: %s", err)
+            self.last_auth_rejected = False
         except Exception:
             _LOGGER.exception("Unexpected error during authentication")
+            self.last_auth_rejected = False
         self._authenticated = False
         self._session = None
         return False

@@ -12,6 +12,13 @@
           "enable_events": "Capteur du dernier événement + événements bus",
           "enable_diagnostics": "Capteurs de diagnostic contrat et passerelle"
         }
+      },
+      "reauth_confirm": {
+        "title": "Reconnexion à Maison Protégée",
+        "description": "Orange a refusé le mot de passe du compte {username}. Saisissez le nouveau mot de passe.",
+        "data": {
+          "password": "Mot de passe"
+        }
       }
     },
     "error": {
@@ -22,7 +29,8 @@
       "unknown": "Erreur inattendue."
     },
     "abort": {
-      "already_configured": "Déjà configuré."
+      "already_configured": "Déjà configuré.",
+      "reauth_successful": "Reconnexion réussie."
     }
   },
   "options": {

@@ -15,6 +15,12 @@ from maison_protegee.models import AlarmStatus, GatewayState, SessionInfo
 
 _LOGGER = logging.getLogger(__name__)
 
+# Gateway status during the exit/entry temporisation.
+ONGOING_STATUS = "ongoing"
+# Margin added to the configured delay before a lasting "ongoing" is
+# treated as an alarm (polling lag + gateway latency).
+ONGOING_GRACE_SECONDS = 60
+
 
 @dataclass(slots=True)
 class EquipmentSensor:
@@ -304,16 +310,46 @@ class MaisonProtegeeAPI:
         )
 
     @staticmethod
-    def map_gateway_to_ha_state(state: GatewayState):
+    def map_gateway_to_ha_state(
+        state: GatewayState,
+        previous=None,
+        ongoing_for: float | None = None,
+    ):
         """Map gRPC gateway state to HA AlarmControlPanelState.
 
         ``delay`` is the configured exit/entry temporisation (seconds), not a
         live countdown — do not treat delay>0 as PENDING or the panel stays
         stuck on "En attente" while already armed.
+
+        ``ongoing`` is what the gateway reports during the exit temporisation
+        (seen 03/12/2026: 60 s of ``ongoing`` then ``active``/``partial``).
+        It used to fall into the "unknown status" branch and showed a false
+        intrusion every time the alarm was armed. It now maps to ARMING when
+        the alarm was disarmed before, PENDING when it was already armed
+        (entry temporisation). If ``ongoing`` lasts longer than the
+        temporisation plus a margin, it is treated as TRIGGERED again so a
+        real alarm reported that way is never hidden.
         """
         from homeassistant.components.alarm_control_panel import AlarmControlPanelState
 
         raw = (state.status or "").strip().lower()
+        if raw == ONGOING_STATUS:
+            grace = max(int(state.delay or 0), 0) + ONGOING_GRACE_SECONDS
+            if ongoing_for is not None and ongoing_for > grace:
+                _LOGGER.warning(
+                    "Maison Protégée: gateway 'ongoing' for %.0f s (> %s s) -> triggered",
+                    ongoing_for,
+                    grace,
+                )
+                return AlarmControlPanelState.TRIGGERED
+            if previous in (
+                AlarmControlPanelState.ARMED_AWAY,
+                AlarmControlPanelState.ARMED_HOME,
+                AlarmControlPanelState.PENDING,
+                AlarmControlPanelState.TRIGGERED,
+            ):
+                return AlarmControlPanelState.PENDING
+            return AlarmControlPanelState.ARMING
         if raw and raw not in (AlarmStatus.ACTIVE.value, AlarmStatus.INACTIVE.value):
             # Any other gateway status (alarm in progress) -> triggered.
             # Upstream only knew armed/disarmed, so HA never saw an intrusion.

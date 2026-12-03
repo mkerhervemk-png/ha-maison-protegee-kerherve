@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from typing import Any
 
 from homeassistant.components.alarm_control_panel import (
@@ -12,7 +13,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .api import MaisonProtegeeAPI
+from .api import ONGOING_STATUS, MaisonProtegeeAPI
 from .const import entry_conf, CONF_ENABLE_ALARM_PANEL, DOMAIN
 from .coordinator import GatewayCoordinator
 from .entity import MaisonProtegeeEntity
@@ -65,6 +66,9 @@ class MaisonProtegeeAlarmPanel(MaisonProtegeeEntity, AlarmControlPanelEntity):
         self._attr_unique_id = f"{entry.entry_id}_alarm"
         self._attr_name = None
         self._attr_translation_key = "alarm_panel"
+        # Exit/entry temporisation tracking (gateway status "ongoing").
+        self._ongoing_since: float | None = None
+        self._last_stable_state: AlarmControlPanelState | None = None
 
     @property
     def available(self) -> bool:
@@ -76,7 +80,21 @@ class MaisonProtegeeAlarmPanel(MaisonProtegeeEntity, AlarmControlPanelEntity):
         state = (self.coordinator.data or {}).get("gateway_state")
         if state is None:
             return None
-        return MaisonProtegeeAPI.map_gateway_to_ha_state(state)
+        raw = (state.status or "").strip().lower()
+        if raw == ONGOING_STATUS:
+            # Remember when the temporisation started (one reading per poll).
+            if self._ongoing_since is None:
+                self._ongoing_since = time.monotonic()
+            ongoing_for = time.monotonic() - self._ongoing_since
+        else:
+            self._ongoing_since = None
+            ongoing_for = None
+        result = MaisonProtegeeAPI.map_gateway_to_ha_state(
+            state, previous=self._last_stable_state, ongoing_for=ongoing_for
+        )
+        if result not in (AlarmControlPanelState.ARMING, AlarmControlPanelState.PENDING):
+            self._last_stable_state = result
+        return result
 
     async def async_alarm_disarm(self, code: str | None = None) -> None:
         if await self._api.async_disarm():

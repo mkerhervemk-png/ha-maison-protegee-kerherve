@@ -11,7 +11,7 @@
 Unofficial Home Assistant integration for **[Orange Maison Protégée](https://telesurveillance.orange.fr)**, Orange’s connected home-security offer in France.
 
 <p align="center">
-  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=Identity-labs&repository=ha-maison-protegee2&category=integration">
+  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=mkerhervemk-png&repository=ha-maison-protegee-kerherve&category=integration">
     <img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.">
   </a>
 </p>
@@ -94,15 +94,15 @@ You can also update the Orange credentials there.
 
 ### HACS
 
-This integration is available in HACS. Open the button below (HACS must already be installed), then download **Orange Maison Protégée** and restart Home Assistant.
+The Kerherve edition requires Home Assistant 2024.8.0 or newer. Add this repository to HACS as a custom repository if your HACS installation has access to it, then download **Orange Maison Protégée (Kerherve)** and restart Home Assistant.
 
 <p align="center">
-  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=Identity-labs&repository=ha-maison-protegee2&category=integration">
+  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=mkerhervemk-png&repository=ha-maison-protegee-kerherve&category=integration">
     <img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.">
   </a>
 </p>
 
-Or in Home Assistant: **HACS → Integrations → Orange Maison Protégée → Download**.
+For manual installation, download this repository with an authorized GitHub account. Copy `custom_components/maison_protegee` into your Home Assistant configuration directory under `custom_components/`, then restart Home Assistant. Before switching editions, back up Home Assistant and replace the old `maison_protegee` component files to avoid mixing editions.
 
 ### Manual
 

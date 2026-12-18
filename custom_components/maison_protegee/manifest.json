@@ -1,6 +1,9 @@
 {
   "domain": "maison_protegee",
   "name": "Orange Maison Protégée",
+  "categories": [
+    "security_safety.alarm_systems"
+  ],
   "codeowners": [
     "@identity-labs"
   ],

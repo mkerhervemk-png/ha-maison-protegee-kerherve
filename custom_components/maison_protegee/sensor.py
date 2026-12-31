@@ -10,6 +10,7 @@ from homeassistant.components.sensor import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import PERCENTAGE, UnitOfTemperature
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .api import EquipmentDevice, EventRecord, MaisonProtegeeAPI
@@ -47,8 +48,15 @@ async def async_setup_entry(
 
     equipment_coordinator: EquipmentCoordinator | None = runtime.get("equipment_coordinator")
     if equipment_coordinator is not None and entry_conf(entry).get(CONF_ENABLE_EQUIPMENT, True):
+        registry = er.async_get(hass)
         for device in equipment_coordinator.data.devices:
-            if device.battery is not None:
+            # Keep a previously registered battery sensor attached even when
+            # Orange omits its reading during the first refresh. Its native value
+            # stays unknown until real telemetry returns; never manufacture 0%.
+            battery_id = f"{entry.entry_id}_{device.device_id}_battery"
+            if device.battery is not None or registry.async_get_entity_id(
+                "sensor", DOMAIN, battery_id
+            ) is not None:
                 entities.append(
                     MaisonProtegeeBatterySensor(
                         equipment_coordinator, entry, api, device

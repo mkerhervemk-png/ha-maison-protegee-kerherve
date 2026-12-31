@@ -49,6 +49,7 @@ class EquipmentDevice:
     status: str | None
     temperature: float | None
     privacy_mode: str | None
+    battery_telemetry: str = "not_evaluated"
 
 
 @dataclass(slots=True)
@@ -70,6 +71,28 @@ class EventRecord:
     source: str
     message: str
     raw_type: str = ""
+
+
+def _battery_telemetry(attrs: Any) -> str:
+    """Describe the received battery field without changing its interpretation."""
+    if attrs is None:
+        return "attributes_missing"
+    raw = getattr(attrs, "battery", None)
+    if raw is None:
+        return "field_missing"
+    try:
+        present = attrs.HasField("battery")
+    except (AttributeError, ValueError):
+        # Proto3 scalar without presence: an omitted value and zero can
+        # be indistinguishable after parsing.
+        present = None
+    if present is False:
+        return "field_missing"
+    if raw == 0:
+        return "zero_explicit" if present is True else "zero_or_missing"
+    if not 0 < raw <= 10:
+        return "out_of_range"
+    return "positive_received"
 
 
 class MaisonProtegeeAPI:
@@ -301,6 +324,7 @@ class MaisonProtegeeAPI:
                         status=status,
                         temperature=device_temp,
                         privacy_mode=privacy_mode,
+                        battery_telemetry=_battery_telemetry(attrs),
                     )
                 )
 
